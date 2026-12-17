@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>RESONANT GROVE — Canopy / Piano Deconstruct</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17221b;color:#f3f1e5;overflow:hidden;font:13px system-ui,Arial}#world{position:fixed;inset:0;display:block;touch-action:none}
+#ui{position:fixed;z-index:4;left:16px;top:16px;width:min(320px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:16px;background:#17241ff2;border:1px solid #63766a;border-radius:12px;box-shadow:0 12px 40px #0005;scrollbar-width:thin}#ui.closed{width:245px}#ui.closed #controls{display:none}
+#toggle{float:right;font-size:10px;padding:4px 7px}small{font-size:10px;color:#b7c5b4;letter-spacing:.08em}h1{font-size:29px;font-weight:600;line-height:1.05;letter-spacing:-.025em;margin:8px 0 6px}#station{font-size:12px;color:#e0c69b;font-weight:650}p{margin:8px 0;line-height:1.45}h2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#d4c39f;margin:13px 0 6px}button{font:inherit;padding:7px 9px;border:1px solid #62776c;color:#f6f1e2;background:#2b4034;border-radius:5px;cursor:pointer}button:hover{background:#405e4a}button.primary{background:#dec69c;color:#172119;border-color:#dec69c;font-weight:700}.row{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.row button{font-size:11px}label{display:block;color:#cbd6c6;font-size:11px;margin:6px 0}input[type=range]{width:100%;accent-color:#dfc69e}label b{float:right;color:#ead7ae;font-variant-numeric:tabular-nums}
+#noteDisplay{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #4a5e50;border-bottom:1px solid #4a5e50}#noteName{font-size:32px;font-weight:600;min-width:72px;color:#f0d6a6}#hz{font-size:11px;color:#cddcc9}#wave{width:100%;height:49px;display:block;background:#0d1913;margin-top:7px;border-radius:5px}
+#piano{position:relative;height:80px;display:flex;gap:2px;margin-top:8px;touch-action:none}#piano button{padding:0;position:relative;border-radius:0 0 4px 4px;flex:1;color:#28322b;background:#f1eddf;border-color:#a2a394;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:5px;font-size:10px}#piano button.black{position:absolute;z-index:1;top:0;width:8%;height:55%;background:#21322a;color:#f7ebcc;border-color:#45584a;font-size:9px}#piano button.hit{background:#dca85b;color:#142317}#piano small{font-size:9px;color:inherit;letter-spacing:0}
+#status{font-size:11px;color:#c9d8c8;overflow-wrap:anywhere}details{font-size:11px;color:#c0cbbd;margin-top:9px}summary{cursor:pointer}
+#hint{position:fixed;bottom:17px;left:50%;transform:translateX(-50%);background:#14231ddd;border:1px solid #b2b69b55;border-radius:30px;padding:9px 15px;font-size:11px;white-space:nowrap;z-index:2;pointer-events:none}
+#camPreview{position:fixed;right:15px;bottom:15px;width:165px;border-radius:9px;z-index:4;display:none}#video{display:none}
+#loading{position:fixed;inset:0;background:#17241f;z-index:8;display:grid;place-content:center;text-align:center;padding:30px}#loading.hidden{display:none}
+@media(max-width:700px){#ui{top:7px;left:7px;max-height:calc(100vh - 14px);width:min(290px,calc(100vw - 14px));padding:10px}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="loading"><h1>RESONANT GROVE</h1><p id="loadInfo">Preparing the dense woodland and organic acoustic structures…</p></div>
+<aside id="ui"><button id="toggle">Hide</button><small>PIANO DECONSTRUCT · EXPERIMENTAL WORKSHOP</small><h1>RESONANT<br>GROVE</h1><div id="station">KEY CLEARING</div>
+<div id="controls">
+<p id="desc">A piano is dismantled into keys, strings, hammers and a resonating body, then rebuilt as a dense, open woodland of curving sound structures.</p>
+<div id="noteDisplay"><span id="noteName">—</span><div><div id="hz">Play a note</div><small>PRESSURE → SOUND → SPACE</small></div></div>
+<div id="piano" aria-label="Playable piano keyboard"></div>
+<canvas id="wave" width="280" height="49"></canvas>
+<label>Volume <b id="volValue">35%</b><input id="volume" type="range" min="0" max="100" value="35"></label>
+<label>Spatial response <b id="gainValue">100%</b><input id="gain" type="range" min="0" max="150" value="100"></label>
+<div class="row"><button id="audio" class="primary">Enable sound</button><button id="demo">Sound study</button><button id="stop">Stop notes</button></div>
+<h2>Explore</h2><div class="row" id="quick"></div>
+<div class="row"><button id="camera">Start camera</button><button id="vr" class="primary">Enter VR</button><button id="reset">Reset</button></div>
+<p id="status">Ready · WASD / mouse · click a key</p>
+<details><summary>Controls and design logic</summary><p>Click a note on the keyboard or on the 3D keys and resonators. Computer keys 1–8 play white notes; Q, E, R, T, Y play black notes. WASD to walk; drag to look. Hand gestures: index pinch moves forward, ring turns left, pinky turns right; middle pinch plays the note you are looking at. Release to stop. In VR, the controller trigger also plays a selected instrument.</p><p>Each note uses its equal-tempered frequency. Low frequencies correspond to longer strings. The attack activates the hammers, and a decaying envelope drives string vibration, resonator rings, and light. These are visual design mappings, not a physical acoustic simulation.</p></details>
+</div></aside>
+<div id="hint">W A S D · WALK / DRAG · LOOK / CLICK · PLAY A NOTE</div>
+<video id="video" muted playsinline autoplay></video><canvas id="camPreview" width="320" height="240"></canvas>
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id),V=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,TAU=Math.PI*2;
+const scene=new T.Scene();scene.background=new T.Color(0xc5d3b6);scene.fog=new T.FogExp2(0xc5d3b6,.015);
+const rig=new T.Group();scene.add(rig);const cam=new T.PerspectiveCamera(66,innerWidth/innerHeight,.05,230);rig.add(cam);cam.position.y=1.65;
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.domElement.id='world';renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');document.body.prepend(renderer.domElement);
+scene.add(new T.HemisphereLight(0xf7eed8,0x536454,2.0));const sun=new T.DirectionalLight(0xffe1ad,2.4);sun.position.set(-32,42,18);scene.add(sun);
+const M=(color,roughness=.72,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
+const G=(x=0,y=0,z=0,p=scene)=>{let g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
+const mesh=(geo,mat,x=0,y=0,z=0,p=scene)=>{let o=new T.Mesh(geo,mat);o.position.set(x,y,z);p.add(o);return o;};
+const box=(w,h,d,m,x,y,z,p=scene)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
+const cyl=(r1,r2,h,m,x,y,z,p=scene,n=20)=>mesh(new T.CylinderGeometry(r1,r2,h,n),m,x,y,z,p);
+function rod(a,b,r,m,p=scene){let d=b.clone().sub(a),o=cyl(r,r,d.length(),m,0,0,0,p,8);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;}
+function curve(points,r,m,parent=scene,closed=false){return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points,closed),Math.max(12,points.length*2),r,8,closed),m,0,0,0,parent);}
+let seed=41243;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;}
+const timber=M(0x62452e,.79), oak=M(0xbd9869,.6), blackwood=M(0x24282a,.47,.12), brass=M(0xc19b55,.26,.71), steel=M(0x899b93,.35,.65), ivory=M(0xe9e2cf,.47), stone=M(0xa19a83,.91), earth=M(0x626743,.99), moss=M(0x53653b,.97);
+function texture(base,colors,count=15000){let c=document.createElement('canvas');c.width=c.height=512;let ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);for(let i=0;i<count;i++){ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.globalAlpha=.16+rand()*.45;let x=rand()*512,y=rand()*512,r=.6+rand()*3;ctx.fillRect(x,y,r,1+rand()*4);}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(30,30);return t;}
+const groundMat=M(0xffffff,.98);groundMat.map=texture('#697449',['#35432e','#a4a273','#8c8e58','#50492e']);
+let floor=mesh(new T.PlaneGeometry(190,190),groundMat,0,-.05,-12);floor.rotation.x=-Math.PI/2;
+const stations=[
+{id:'keys',name:'Key Clearing',x:0,z:9,view:[0,16,0],desc:'Ivory and ebony keys spread in a curved fan, framed by a responsive leaf canopy.'},
+{id:'strings',name:'String Canopy',x:-29,z:-14,view:[-21,-4,Math.PI/4],desc:'Thirteen suspended strings run beneath branching wooden arches and delicate curved membranes.'},
+{id:'hammers',name:'Hammer Grove',x:29,z:-14,view:[21,-3,-Math.PI/4],desc:'Curved wooden stems carry felt-like hammer pods that sway and turn with every keystroke.'},
+{id:'resonance',name:'Resonance Bowl',x:0,z:-43,view:[0,-29,0],desc:'An open amphitheatre beneath suspended, curved sound leaves responds to frequency and decay.'}];
+const clearings=[{x:0,z:9,rx:15,rz:13},{x:-29,z:-14,rx:15,rz:12},{x:29,z:-14,rx:15,rz:12},{x:0,z:-43,rx:18,rz:15}];
+const trails=[[[0,39],[0,29],[0,16],[0,9]],[[0,9],[-11,0],[-19,-8],[-29,-14]],[[0,9],[11,0],[20,-7],[29,-14]],[[-29,-14],[-22,-30],[-10,-38],[0,-43]],[[29,-14],[22,-30],[10,-38],[0,-43]],[[0,9],[0,-8],[0,-21],[0,-43]]];
+const road=M(0xaa9b7a,.94),roadEdge=M(0x746f50,.95);
+function strip(path,width){let points=path.map(([x,z])=>V(x,.015,z)),cv=new T.CatmullRomCurve3(points),n=Math.ceil(cv.getLength()/1.5),pos=[],ix=[];for(let i=0;i<=n;i++){let p=cv.getPoint(i/n),d=cv.getTangent(i/n),a=V(d.z,0,-d.x).normalize();for(let k of [-1,1])pos.push(p.x+a.x*k*width/2,p.y,p.z+a.z*k*width/2);}for(let i=0;i<n;i++){let k=i*2;ix.push(k,k+2,k+1,k+1,k+2,k+3);}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();mesh(g,road);return cv;}
+const curves=trails.map(p=>strip(p,3.2));
+function oval(x,z,rx,rz,mat){let o=mesh(new T.CircleGeometry(1,72),mat,x,.025,z);o.rotation.x=-Math.PI/2;o.scale.set(rx,rz,1);return o;}
+function organicClearing(p,f,mat){let sh=new T.Shape(),N=84;for(let i=0;i<=N;i++){let a=i*TAU/N,m=f*(1+.072*Math.sin(3*a+p.x*.07)+.045*Math.cos(5*a));let x=Math.cos(a)*p.rx*m,z=Math.sin(a)*p.rz*m;i?sh.lineTo(x,z):sh.moveTo(x,z);}let o=mesh(new T.ShapeGeometry(sh,48),mat,p.x,.025+(1-f)*.02,p.z);o.rotation.x=-Math.PI/2;}
+for(let p of clearings){organicClearing(p,1,roadEdge);organicClearing(p,.93,road);}
+function nearTrail(x,z){for(let cv of curves)for(let i=0;i<=28;i++){let p=cv.getPoint(i/28);if(Math.hypot(x-p.x,z-p.z)<3.7)return true;}return false;}
+function insideClearing(x,z){return clearings.some(p=>((x-p.x)/(p.rx+1.7))**2+((z-p.z)/(p.rz+1.7))**2<1);}
+const trunks=[],treeLocations=[];
+for(let tries=0;tries<16000&&treeLocations.length<820;tries++){let x=-79+rand()*158,z=-90+rand()*151;if(insideClearing(x,z)||nearTrail(x,z)||treeLocations.some(p=>Math.hypot(p.x-x,p.z-z)<2.15))continue;treeLocations.push({x,z,h:10+rand()*8.5,r:.075+rand()*.12});}
+const treeTrunk=new T.InstancedMesh(new T.CylinderGeometry(.48,1,1,7),M(0x75684e,.91),treeLocations.length);const branches=new T.InstancedMesh(new T.CylinderGeometry(.5,1,1,7),M(0x594a31,.93),treeLocations.length*2);
+const foliage=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),M(0xffffff,.9),treeLocations.length*3);
+const dummy=new T.Object3D(),leafColors=[0x43663b,0x64874d,0x8a9d57];let bi=0,fi=0;
+for(let i=0;i<treeLocations.length;i++){let p=treeLocations[i];trunks.push(p);dummy.position.set(p.x,p.h*.5,p.z);dummy.scale.set(p.r,p.h,p.r);dummy.rotation.set(0,rand()*TAU,0);dummy.updateMatrix();treeTrunk.setMatrixAt(i,dummy.matrix);
+ for(let j=0;j<2;j++){let a=j*Math.PI+i*.45,start=V(p.x,p.h*.66,p.z),end=V(p.x+Math.cos(a)*1.1,p.h*.91,p.z+Math.sin(a)*1.1),d=end.clone().sub(start);dummy.position.copy(start).addScaledVector(d,.5);dummy.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());dummy.scale.set(p.r*.42,d.length(),p.r*.42);dummy.updateMatrix();branches.setMatrixAt(bi++,dummy.matrix);}
+ for(let j=0;j<3;j++){let a=j*TAU/3+i*.6,rr=j===2?0:.88;dummy.position.set(p.x+Math.cos(a)*rr,p.h-(j===2?-.3:1.3+rand()*1.8),p.z+Math.sin(a)*rr);dummy.rotation.set(rand()*.3,rand()*TAU,rand()*.3);dummy.scale.set(1.12+rand()*.7,2.1+rand()*1.8,1.15+rand()*.7);dummy.updateMatrix();foliage.setMatrixAt(fi,dummy.matrix);foliage.setColorAt(fi++,new T.Color(leafColors[j]));}}
+scene.add(treeTrunk,branches,foliage);
+const grass=new T.InstancedMesh(new T.ConeGeometry(.12,1,3),M(0x718051,.98),900);let k=0;
+for(let tries=0;tries<4000&&k<900;tries++){let x=-69+rand()*138,z=-78+rand()*134;if(insideClearing(x,z)||nearTrail(x,z))continue;let h=.19+rand()*.35;dummy.position.set(x,h*.5,z);dummy.rotation.set((rand()-.5)*.6,rand()*TAU,(rand()-.5)*.6);dummy.scale.set(.75,h,.75);dummy.updateMatrix();grass.setMatrixAt(k++,dummy.matrix);}grass.count=k;scene.add(grass);
+const rocks=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),M(0x88877b,.96),170);k=0;for(let tries=0;tries<500&&k<170;tries++){let x=-72+rand()*144,z=-78+rand()*135;if(insideClearing(x,z)||nearTrail(x,z))continue;dummy.position.set(x,.05,z);dummy.rotation.set(rand(),rand()*TAU,rand());dummy.scale.set(.23+rand()*.9,.17+rand()*.45,.2+rand()*.7);dummy.updateMatrix();rocks.setMatrixAt(k++,dummy.matrix);}rocks.count=k;scene.add(rocks);
+function sign(text,x,z,y=2.3,angle=0){let c=document.createElement('canvas');c.width=800;c.height=160;let ctx=c.getContext('2d');ctx.fillStyle='#252a20';ctx.fillRect(0,0,800,160);ctx.strokeStyle='#c2a977';ctx.lineWidth=5;ctx.strokeRect(12,12,776,136);ctx.fillStyle='#f3e8c9';ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.fillText(text,400,97);let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;let o=mesh(new T.PlaneGeometry(4.6,.92),new T.MeshBasicMaterial({map,side:T.DoubleSide}),x,y,z);o.rotation.y=angle;return o;}
+sign('RESONANT GROVE',0,31,3.5);for(let s of stations)sign(s.name.toUpperCase(),s.x,s.z+8,2.4);
+const pitches=['C4','C♯4','D4','D♯4','E4','F4','F♯4','G4','G♯4','A4','A♯4','B4','C5'];
+const freq=i=>440*Math.pow(2,(60+i-69)/12),black=new Set([1,3,6,8,10]),whites=[0,2,4,5,7,9,11,12],keysByCode={Digit1:0,Digit2:2,Digit3:4,Digit4:5,Digit5:7,Digit6:9,Digit7:11,Digit8:12,KeyQ:1,KeyE:3,KeyR:6,KeyT:8,KeyY:10};
+const noteState=pitches.map(()=>0),keys3D=[],playables=[],strings=[],hammers=[],rings=[],leaves=[],uiKeys=[];
+function playable(o,n){o.userData.note=n;playables.push(o);return o;}
+function noteMaterial(c){let m=M(c,.44,.17);m.emissive.set(0xd9a65f);m.emissiveIntensity=0;return m;}
+// A fanned piano keyboard on a curved solid base. Each key can be played.
+const keyBase=G(0,0,9);
+let baseShape=new T.Shape();baseShape.moveTo(-12.3,-4.3);baseShape.bezierCurveTo(-7,-7.2,7,-7.2,12.3,-4.3);baseShape.bezierCurveTo(15,1.5,12,5.1,8.4,5.4);baseShape.bezierCurveTo(2,2.6,-2,2.6,-8.4,5.4);baseShape.bezierCurveTo(-12,5.1,-15,1.5,-12.3,-4.3);
+let bg=new T.ExtrudeGeometry(baseShape,{depth:.35,bevelEnabled:true,bevelSize:.08,bevelThickness:.06,bevelSegments:2,curveSegments:24});bg.rotateX(-Math.PI/2);mesh(bg,blackwood,0,.05,0,keyBase);
+function keyPosition(j,r){let a=(j-3.5)*.196;return {x:Math.sin(a)*r,z:12-Math.cos(a)*r,a};}
+for(let j=0;j<whites.length;j++){let n=whites[j],p=keyPosition(j,14.0),m=noteMaterial(0xece4cc),o=playable(box(2.44,.35,5.8,m,p.x,.63,p.z,keyBase),n);o.rotation.y=-p.a;keys3D.push({o,n,y:o.position.y,mat:m});
+ let c=document.createElement('canvas');c.width=150;c.height=90;let ctx=c.getContext('2d');ctx.fillStyle='#e8dfc5';ctx.fillRect(0,0,150,90);ctx.font='bold 37px Arial';ctx.fillStyle='#26332b';ctx.textAlign='center';ctx.fillText(pitches[n],75,56);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;let label=mesh(new T.PlaneGeometry(.8,.5),new T.MeshBasicMaterial({map:t}),0,.18,2.0,o);label.rotation.x=-Math.PI/2;
+}
+for(let [n,j] of [[1,0],[3,1],[6,3],[8,4],[10,5]]){let p=keyPosition(j+.5,15.4),m=noteMaterial(0x26332c),o=playable(box(1.2,.55,3.5,m,p.x,.99,p.z,keyBase),n);o.rotation.y=-p.a;keys3D.push({o,n,y:o.position.y,mat:m});}
+// Parametric acoustic leaves: a curved double-curved surface and a fine metallic spine.
+function leafSurface(parent,x,y,z,L,W,H,angle,n,color,tilt=0){
+ let g=G(x,y,z,parent);g.rotation.y=angle;g.rotation.z=tilt;
+ let mat=noteMaterial(color);mat.roughness=.54;mat.transparent=true;mat.opacity=.82;mat.depthWrite=false;
+ const U=30,J=12,pts=[],ix=[],spine=[],rim=[];
+ const point=(u,v)=>{let t=u*Math.PI,w=Math.pow(Math.sin(t),.72),a=(u-.5)*1.04;return V((u-.5)*L,H*Math.sin(t)+W*.12*Math.sin(TAU*v+t)+(v-.5)*W*Math.sin(a), (v-.5)*W*w+.36*Math.sin(TAU*u));};
+ for(let i=0;i<=U;i++)for(let j=0;j<=J;j++){let q=point(i/U,j/J);pts.push(q.x,q.y,q.z);}
+ for(let i=0;i<U;i++)for(let j=0;j<J;j++){let k=i*(J+1)+j;ix.push(k,k+J+1,k+1,k+1,k+J+1,k+J+2);}
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(ix);geo.computeVertexNormals();mesh(geo,mat,0,0,0,g);
+ for(let i=0;i<=U;i++){rim.push(point(i/U,0));spine.push(point(i/U,.5));}for(let i=U;i>=0;i--)rim.push(point(i/U,1));curve(rim,.035,brass,g,true);curve(spine,.026,steel,g);
+ leaves.push({g,n,tilt,mat});return g;
+}
+// Sweeping acoustic leaves arch over the fan of keys. Clear at eye level.
+for(let j=0;j<5;j++){let x=-9+j*4.5,a=(j-2)*.32;curve([V(x,0,2),V(x-.45,2.8,1),V(x+1.2,5.1,-1),V(x+2.3,6.8,-3.8)],.13,timber,keyBase);leafSurface(keyBase,x+1.0,6.3,-1.5,7.6,3.5,1.3,a,j*2,0xdac9a5,.09*Math.sin(j));}
+
+// Strings: pitched lines suspended from a sequence of tilted timber frames.
+let stringBase=G(-29,0,-14);
+for(let i=0;i<6;i++){
+ let x=-11.5+i*4.6,top=7.7+Math.sin(i*.66)*2;
+ curve([V(x,0,-6.5),V(x-.8,3.2,-5.1),V(x+.7,top-1.2,-3.5),V(x+1.3,top,0),V(x-.7,top-1.4,3.6),V(x,3.2,5.4),V(x+1.15,0,6.7)],.19,oak,stringBase);
+ for(let side of [-1,1])curve([V(x,0,side*6.4),V(x+side*1.25,3.1,side*5.4),V(x-side*1.8,5.5,side*2.6)],.086,brass,stringBase);
+ leafSurface(stringBase,x,top-.2,0,10.5,3.45,1.4,Math.PI/2+.13*Math.sin(i),i*2,0xc8d6b2,.09*Math.cos(i));
+}
+for(let i=0;i<13;i++){let L=21*freq(0)/freq(i),z=(i-6)*.8,y=4.8+i*.20;let anchorA=V(-L/2,y,z),anchorB=V(L/2,y,z);let mat=new T.LineBasicMaterial({color:0xe8c877,transparent:true,opacity:.92});let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(39*3),3));let l=new T.Line(geo,mat);stringBase.add(l);strings.push({i,L,z,y,geo,mat});for(let a of [anchorA,anchorB]){cyl(.12,.12,.3,brass,a.x,a.y,a.z,stringBase);rod(V(a.x,0,a.z),a,.035,steel,stringBase);}let b=playable(cyl(.39,.43,.42,noteMaterial(0xb89c67),-10.1+i*1.67,.36,7.4,stringBase),i);keys3D.push({o:b,n:i,y:b.position.y,mat:b.material});}
+curve([V(-12,8.2,0),V(-6,9.9,-.5),V(0,9.2,.3),V(6,8.3,.2),V(12,8.2,0)],.075,brass,stringBase);
+// Hammers: radial action assemblies. Each note drives a pivoting wooden arm.
+const hammerBase=G(29,0,-14);
+for(let i=0;i<13;i++){let a=TAU*i/13,r=8.3,p=G(Math.cos(a)*r,0,Math.sin(a)*r,hammerBase);p.rotation.y=-a;box(.86,.23,1.5,stone,0,.13,0,p);curve([V(0,0,0),V(.35,1.15,.5),V(-.28,2.35,.25),V(0,3.15,0)],.135,timber,p);let arm=G(0,3.15,0,p);curve([V(0,0,0),V(-.36,.48,-.9),V(.18,.36,-2.2),V(0,0,-2.8)],.11,oak,arm);let m=noteMaterial(0xc9b18d);let pod=mesh(new T.SphereGeometry(1,20,14),m,0,0,-2.8,arm);pod.scale.set(.61,.39,.76);hammers.push({arm,i,mat:m});let b=playable(cyl(.45,.5,.38,noteMaterial(0x9e8661),0,.5,1.1,p),i);keys3D.push({o:b,n:i,y:b.position.y,mat:b.material});}
+let board=mesh(new T.SphereGeometry(1,40,16),M(0x887451,.56,.08),29,.4,-14);board.scale.set(6.4,.25,6.4);
+for(let j=0;j<7;j++){let a=j*TAU/7,stem=G(Math.cos(a)*5,0,Math.sin(a)*5,hammerBase);stem.rotation.y=-a;curve([V(0,0,0),V(1.3,2.7,0),V(.1,5.2,-1.7),V(-.8,6.4,-2)],.12,timber,stem);leafSurface(stem,-.6,6.2,-2.1,6.0,2.8,1.2,.4,j*2%13,0xc1d2ab,.12);}
+
+// Resonance bowl: an open amphitheatre, soundboard and graduated arcs.
+const resonance=G(0,0,-43);
+for(let j=0;j<4;j++){let r=12.9-j*1.4,pts=[];for(let i=0;i<=56;i++){let a=-Math.PI*.2+i/56*Math.PI*1.4;let q=r*(1+.058*Math.sin(4*a+.5*j));pts.push(V(Math.cos(a)*q,.25+j*.18+.09*Math.sin(3*a),Math.sin(a)*q));}curve(pts,.34,oak,resonance);}
+const soundboard=mesh(new T.SphereGeometry(1,40,16),M(0x9d8057,.48,.15),0,.18,0,resonance);soundboard.scale.set(8,.30,6.6);
+for(let i=0;i<13;i++){let x=(i-6)*1.21,r=2.6+2.2*freq(0)/freq(i),m=noteMaterial(i%2?0xc3aa72:0xd2b98b),o=mesh(new T.TorusGeometry(r,.08,9,64,Math.PI),m,x,r*.17,-1.7,resonance);o.rotation.y=Math.PI/2;let base=playable(cyl(.37,.44,.40,noteMaterial(0xc4aa72),x,.37,7.4,resonance),i);keys3D.push({o:base,n:i,y:base.position.y,mat:base.material});rings.push({o,i,r,mat:m});}
+let beacon=mesh(new T.SphereGeometry(.28,16,12),noteMaterial(0xf6d9a0),0,6.2,-43);
+// Instead of a flat piano lid, a lifted branching soundboard canopy unfurls above the bowl.
+const shell=G(0,0,-50);
+for(let j=0;j<5;j++){
+ let a=-1.1+j*.55,x=(j-2)*4.7,top=7.3+1.2*Math.cos(j*.75);
+ curve([V(x-1.2,0,2.2),V(x-1.0,2.7,1.2),V(x+.7,5.9,-.5),V(x+2.0,top,-2.5)],.18,timber,shell);
+ curve([V(x-1.2,0,2.2),V(x-2.4,3.9,-1.3),V(x+1,top-.3,-3.2)],.075,brass,shell);
+ leafSurface(shell,x+.4,top,-1.8,13,5.8,2.1,a,j*3%13, j%2?0xbbcda9:0xe2d1a6,.07*Math.cos(j));
+}
+curve([V(-12,6,-1),V(-6,8,-3),V(0,9,-4.4),V(6,8.3,-3),V(12,6,-.5)],.11,brass,shell);
+// Smaller suspended acoustic petals frame the walking paths between installations.
+for(let [i,p] of [[0,[-13,2]],[2,[13,2]],[4,[-23,-29]],[6,[23,-29]],[8,[-7,-31]],[10,[7,-31]]]){
+ let g=G(p[0],0,p[1]);g.rotation.y=i*.3;curve([V(-2,0,0),V(-2.3,2.1,.2),V(-.9,4.8,0),V(1.8,5.6,-.9)],.12,timber,g);leafSurface(g,1.0,5.25,-.3,5.4,2.2,.9,.4,i,0xd0ddbc,.10);
+}
+
+const benchesMat=M(0x8a6848,.8);for(let s of stations)for(let j=0;j<3;j++){let a=.65+j*.85,x=s.x+Math.cos(a)*10,z=s.z+Math.sin(a)*10,g=G(x,0,z);g.rotation.y=a;box(2.4,.13,.58,oak,0,.52,0,g);for(let p of [-.8,.8])box(.13,.52,.45,benchesMat,p,.26,0,g);}
+// Synthesis: short additive piano-like notes with decaying harmonics, no sampled recording.
+let ac=null,master=null,activeVoices=[],demoTimers=[],audioReady=false;
+async function enableAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=Number($('volume').value)/100*.36;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);}if(ac.state!=='running')await ac.resume();audioReady=ac.state==='running';$('audio').textContent=audioReady?'Sound enabled':'Enable sound';if(!audioReady)$('status').textContent='Tap Enable sound to hear notes.';return audioReady;}catch(e){$('status').textContent='Audio unavailable: '+e.message;return false;}}
+function sound(n){if(!audioReady||!ac||ac.state!=='running')return;const t=ac.currentTime,f=freq(n),voice=ac.createGain();voice.gain.setValueAtTime(.0001,t);voice.gain.exponentialRampToValueAtTime(.58,t+.012);voice.gain.exponentialRampToValueAtTime(.0001,t+2.25);voice.connect(master);let oscs=[];for(let h=1;h<=5;h++){let o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*h*Math.sqrt(1+.00021*h*h);g.gain.setValueAtTime(1/(h*h),t);g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(.35,2.0/h));o.connect(g);g.connect(voice);o.start(t);o.stop(t+2.35);oscs.push(o);}let item={voice,oscs};activeVoices.push(item);oscs[0].onended=()=>{voice.disconnect();activeVoices=activeVoices.filter(v=>v!==item);};if(activeVoices.length>18){let old=activeVoices.shift();for(let o of old.oscs)try{o.stop();}catch{}}}
+function playNote(n){if(!Number.isInteger(n)||n<0||n>12)return;noteState[n]=1;$('noteName').textContent=pitches[n];$('hz').textContent=freq(n).toFixed(1)+' Hz · equal temperament';if(audioReady)sound(n);else enableAudio().then(ok=>{if(ok)sound(n);});}
+function stopNotes(){for(let id of demoTimers)clearTimeout(id);demoTimers=[];for(let item of activeVoices){try{item.voice.gain.cancelScheduledValues(ac.currentTime);item.voice.gain.setTargetAtTime(.0001,ac.currentTime,.025);for(let o of item.oscs)o.stop(ac.currentTime+.10);}catch{}}noteState.fill(0);$('noteName').textContent='—';$('hz').textContent='Play a note';}
+$('audio').onclick=enableAudio;$('stop').onclick=stopNotes;
+$('demo').onclick=async()=>{stopNotes();await enableAudio();let notes=[0,7,4,12,2,9,5,11,0,4,7,12];demoTimers=notes.map((n,i)=>setTimeout(()=>playNote(n),i*420));};
+$('volume').oninput=()=>{$('volValue').textContent=$('volume').value+'%';if(master)master.gain.setTargetAtTime(+$('volume').value/100*.36,ac.currentTime,.03);};
+$('gain').oninput=()=>{$('gainValue').textContent=$('gain').value+'%';};
+function addKey(n,position=null){let b=document.createElement('button'),code=Object.entries(keysByCode).find(q=>q[1]===n)?.[0]||'';b.innerHTML=pitches[n]+'<small>'+code.replace('Digit','').replace('Key','')+'</small>';b.setAttribute('aria-label','Play '+pitches[n]);if(position!==null){b.className='black';b.style.left=position+'%';}b.onpointerdown=e=>{e.preventDefault();playNote(n);};$('piano').append(b);uiKeys[n]=b;}
+whites.forEach(n=>addKey(n));for(let [n,j] of [[1,0],[3,1],[6,3],[8,4],[10,5]])addKey(n,(j+1)*12.5-4);
+// First-person travel; only tree trunks impede traversal. No ocean, rooms, or forced linear routes.
+let yaw=0,pitch=0,keys={},drag=false,px=0,py=0,clickX=0,clickY=0,stationId='';
+function jump(s){rig.position.set(s.view[0],0,s.view[1]);yaw=s.view[2];pitch=0;cam.rotation.set(pitch,yaw,0,'YXZ');updateStation(true);}
+function updateStation(force=false){let s=stations.reduce((a,b)=>Math.hypot(b.x-rig.position.x,b.z-rig.position.z)<Math.hypot(a.x-rig.position.x,a.z-rig.position.z)?b:a);if(s.id!==stationId||force){stationId=s.id;$('station').textContent=s.name.toUpperCase();$('desc').textContent=s.desc;}}
+for(let s of stations){let b=document.createElement('button');b.textContent=s.name;b.onclick=()=>jump(s);$('quick').append(b);}
+$('reset').onclick=()=>{rig.position.set(0,0,25);yaw=0;pitch=0;cam.rotation.set(0,0,0,'YXZ');updateStation(true);};$('reset').onclick();
+$('toggle').onclick=()=>{$('toggle').textContent=$('ui').classList.toggle('closed')?'Show':'Hide';};
+function move(dx,dz){for(let [a,b] of [[dx,dz],[dx,0],[0,dz]]){let x=rig.position.x+a,z=rig.position.z+b;if(x<-70||x>70||z<-78||z>48||trunks.some(t=>Math.hypot(x-t.x,z-t.z)<t.r+.42))continue;rig.position.x=x;rig.position.z=z;return;}}
+const ray=new T.Raycaster();ray.far=35;function playRay(raycaster){let hit=raycaster.intersectObjects(playables,false)[0];if(hit)playNote(hit.object.userData.note);}
+function aimPlay(){let c=renderer.xr.isPresenting?renderer.xr.getCamera():cam,origin=new T.Vector3(),direction=new T.Vector3();c.getWorldPosition(origin);c.getWorldDirection(direction);ray.set(origin,direction);playRay(ray);}
+let canvas=renderer.domElement;canvas.onpointerdown=e=>{drag=true;px=clickX=e.clientX;py=clickY=e.clientY;canvas.setPointerCapture?.(e.pointerId);};canvas.onpointermove=e=>{if(drag&&!renderer.xr.isPresenting){yaw-=(e.clientX-px)*.004;pitch=clamp(pitch-(e.clientY-py)*.004,-1.25,1.25);px=e.clientX;py=e.clientY;}};canvas.onpointerup=e=>{drag=false;if(Math.hypot(e.clientX-clickX,e.clientY-clickY)<7&&!renderer.xr.isPresenting){ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-2*e.clientY/innerHeight),cam);playRay(ray);}};canvas.onpointercancel=()=>drag=false;
+window.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(Object.hasOwn(keysByCode,e.code)&&!e.repeat){playNote(keysByCode[e.code]);e.preventDefault();}keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};drag=false});window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+// Hand tracking, webcam on desktop and native joints in immersive WebXR.
+let stream=null,tracker=null,busy=false,seen=0,desktopHands=[],held='',noteLatch=false;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function signal(p){let s=Math.max(.001,dist(p[0],p[9]));return [[8,'forward'],[16,'left'],[20,'right'],[12,'note']].map(([i,name])=>[dist(p[4],p[i])/s,name]);}
+const previewEdges=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];
+function preview(r){let c=$('camPreview'),ctx=c.getContext('2d');ctx.drawImage(r.image,0,0,320,240);ctx.strokeStyle='#f5d3a3';ctx.lineWidth=2;for(let p of r.multiHandLandmarks||[])for(let [a,b] of previewEdges){ctx.beginPath();ctx.moveTo(p[a].x*320,p[a].y*240);ctx.lineTo(p[b].x*320,p[b].y*240);ctx.stroke();}}
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;desktopHands=[];held='';$('camPreview').style.display='none';$('camera').textContent='Start camera';}
+$('camera').onclick=async()=>{if(stream){stopCam();return;}try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera requires HTTPS');if(!window.Hands)await new Promise((ok,no)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.onload=ok;s.onerror=no;document.head.append(s);});tracker=new window.Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});tracker.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.65,minTrackingConfidence:.6});tracker.onResults(r=>{if(!stream)return;desktopHands=(r.multiHandLandmarks||[]).map(signal);seen=performance.now();preview(r);});stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});$('video').srcObject=stream;await $('video').play();$('camPreview').style.display='block';$('camera').textContent='Stop camera';}catch(e){stopCam();$('status').textContent='Camera: '+e.message;}};
+[renderer.xr.getHand(0),renderer.xr.getHand(1)].forEach(h=>rig.add(h));
+function xrHands(frame){let result=[];if(!frame)return result;for(let src of frame.session.inputSources){if(!src.hand||!frame.getJointPose)continue;let ref=renderer.xr.getReferenceSpace(),get=n=>frame.getJointPose(src.hand.get(n),ref)?.transform.position;let w=get('wrist'),t=get('thumb-tip'),m=get('middle-finger-phalanx-proximal');if(!w||!t||!m)continue;let sc=Math.max(.035,dist(w,m));let signals=[];for(let [finger,name] of [['index','forward'],['ring','left'],['pinky','right'],['middle','note']]){let p=get(finger+'-finger-tip');if(p)signals.push([dist(t,p)/sc,name]);}result.push(signals);}return result;}
+function choose(hands){let best=hands.flat().sort((a,b)=>a[0]-b[0])[0];held=best&&best[0]<(held===best[1]?.46:.32)?best[1]:'';return held;}
+const reticle=mesh(new T.RingGeometry(.006,.009,20),new T.MeshBasicMaterial({color:0xffe6a0,depthTest:false,side:T.DoubleSide}),0,0,-1.1,cam);reticle.visible=false;
+$('vr').onclick=async()=>{try{enableAudio();if(renderer.xr.isPresenting){await renderer.xr.getSession().end();return;}if(!navigator.xr)throw Error('Open in Quest Browser using HTTPS');let session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});stopCam();rig.rotation.y=yaw;cam.rotation.set(0,0,0);await renderer.xr.setSession(session);reticle.visible=true;$('vr').textContent='Exit VR';session.addEventListener('select',e=>{if(!e.inputSource.hand)aimPlay();});session.addEventListener('end',()=>{reticle.visible=false;$('vr').textContent='Enter VR';cam.position.set(0,1.65,0);yaw=rig.rotation.y;rig.rotation.y=0;cam.rotation.set(0,yaw,0,'YXZ');held='';});}catch(e){$('status').textContent='VR: '+e.message;}};
+function drawWave(t){let c=$('wave'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='#405949';ctx.beginPath();ctx.moveTo(0,25);ctx.lineTo(280,25);ctx.stroke();ctx.strokeStyle='#e6c38e';ctx.lineWidth=1.6;ctx.beginPath();let active=Math.max(1,noteState.filter(v=>v>.06).length);for(let x=0;x<280;x++){let y=25;for(let n=0;n<13;n++)y+=noteState[n]*Math.sin(x*.035*freq(n)/freq(0)-t*(2+n*.15))*9/active;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
+let last=0,uiTick=0,snap=0,dir=new T.Vector3();
+renderer.setAnimationLoop((ms,frame)=>{
+ let dt=Math.min(.05,Math.max(0,(ms-last)/1000||0));last=ms;let t=ms/1000,gain=+$('gain').value/100;
+ for(let i=0;i<13;i++){noteState[i]*=Math.exp(-dt*1.75);if(noteState[i]<.002)noteState[i]=0;uiKeys[i].classList.toggle('hit',noteState[i]>.16);}
+ for(let k of keys3D){let a=noteState[k.n];k.o.position.y=k.y-a*.12;k.mat.emissiveIntensity=a*gain*.65;}
+ for(let s of strings){let a=noteState[s.i],pos=s.geo.attributes.position;for(let j=0;j<39;j++){let u=j/38;pos.setXYZ(j,(u-.5)*s.L,s.y+Math.sin(Math.PI*u)*Math.sin(u*TAU*2-t*(3+s.i*.55))*.48*a*gain,s.z+Math.sin(Math.PI*u)*Math.cos(u*TAU*2-t*(3+s.i*.55))*.2*a*gain);}pos.needsUpdate=true;s.geo.computeBoundingSphere();s.mat.color.set(a>.12?0xffe9a1:0xd7b56c);}
+ for(let h of hammers){let a=noteState[h.i];h.arm.rotation.x=-a*gain*.62*Math.cos(t*8);h.mat.emissiveIntensity=a*gain*.7;}
+ for(let r of rings){let a=noteState[r.i];r.o.scale.setScalar(1+a*gain*.15);r.mat.emissiveIntensity=a*gain*1.0;}
+ for(let l of leaves){let a=noteState[l.n];l.g.rotation.z=l.tilt+Math.sin(t*1.1+l.n)*.018+a*gain*.19*Math.cos(t*5+l.n);l.g.scale.y=1+a*gain*.23;l.mat.emissiveIntensity=a*gain*.42;}
+ beacon.material.emissiveIntensity=Math.max(...noteState)*gain*1.4;
+ let xr=renderer.xr.isPresenting;
+ if(!xr&&stream&&tracker&&!busy&&$('video').readyState>=2){busy=true;tracker.send({image:$('video')}).catch(e=>{desktopHands=[];$('status').textContent=e.message;}).finally(()=>busy=false);}
+ let hands=xr?xrHands(frame):(performance.now()-seen<250?desktopHands:[]),a=choose(hands);
+ if(a==='note'&&!noteLatch){noteLatch=true;aimPlay();}if(a!=='note')noteLatch=false;
+ let f=Number(a==='forward'),turn=Number(a==='right')-Number(a==='left'),side=0;
+ if(!xr){f+=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown));side=Number(!!keys.KeyD)-Number(!!keys.KeyA);turn+=Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft);yaw-=turn*dt*1.1;cam.rotation.set(pitch,yaw,0,'YXZ');cam.getWorldDirection(dir);}
+ else{for(let src of renderer.xr.getSession()?.inputSources||[]){let a=src.gamepad?.axes;if(!a)continue;let x=a.length>=4?a[2]:a[0],y=a.length>=4?a[3]:a[1];if(src.handedness==='left'){side+=Math.abs(x)>.2?x:0;f-=Math.abs(y)>.2?y:0;}else turn+=Math.abs(x)>.25?x:0;}snap-=dt;if(Math.abs(turn)>.5&&snap<=0){rig.rotation.y-=Math.sign(turn)*Math.PI/6;snap=.4;}if(Math.abs(turn)<.2)snap=0;renderer.xr.getCamera().getWorldDirection(dir);}
+ dir.y=0;if(dir.lengthSq()<.001)dir.set(0,0,-1);dir.normalize();let speed=xr?1.35:3.4,mag=Math.max(1,Math.hypot(f,side));if(Math.abs(f)+Math.abs(side)>.001)move((dir.x*f-dir.z*side)*dt*speed/mag,(dir.z*f+dir.x*side)*dt*speed/mag);
+ let onKey=(rig.position.x/11.8)**2+((rig.position.z-8.3)/5.5)**2<1;rig.position.y=T.MathUtils.lerp(rig.position.y,onKey?.78:0,Math.min(1,dt*7));
+ updateStation();if(ms-uiTick>90){drawWave(t);if(stream||xr)$('status').textContent=(xr?'Quest':'Camera')+' · '+hands.length+' tracked hands · '+(a||'idle');uiTick=ms;}
+ renderer.render(scene,cam);
+});
+$('loading').classList.add('hidden');
+</script>
+<script>setTimeout(()=>{if(!document.getElementById('loading').classList.contains('hidden'))document.getElementById('loadInfo').textContent='3D engine did not load. Check internet and WebGL, then reload the HTTPS page.';},12000);</script>
+</body>
+</html>
